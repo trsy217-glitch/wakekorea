@@ -1,0 +1,262 @@
+[
+  {
+    "id": "A00202",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "치카스프레이",
+    "price": "66,000원",
+    "image": "./products/official/A00202.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00202&part_code=4"
+  },
+  {
+    "id": "A00201",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크웨이브핏",
+    "price": "132,000원",
+    "image": "./products/official/A00201.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00201&part_code=4"
+  },
+  {
+    "id": "A00200",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크클린자임",
+    "price": "132,000원",
+    "image": "./products/official/A00200.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00200&part_code=4"
+  },
+  {
+    "id": "A00179",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크큐민",
+    "price": "132,000원",
+    "image": "./products/official/A00179.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00179&part_code=4"
+  },
+  {
+    "id": "A00713",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크위",
+    "price": "132,000원",
+    "image": "./products/official/A00713.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00713&part_code=4"
+  },
+  {
+    "id": "A00114",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크파워",
+    "price": "132,000원",
+    "image": "./products/official/A00114.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00114&part_code=4"
+  },
+  {
+    "id": "A00115",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크이뮨",
+    "price": "264,000원",
+    "image": "./products/official/A00115.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00115&part_code=4"
+  },
+  {
+    "id": "A00167",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크맥스아마이드",
+    "price": "132,000원",
+    "image": "./products/official/A00167.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00167&part_code=4"
+  },
+  {
+    "id": "A00130",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크프로틴",
+    "price": "156,000원",
+    "image": "./products/official/A00130.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00130&part_code=4"
+  },
+  {
+    "id": "A00116",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크엔오",
+    "price": "264,000원",
+    "image": "./products/official/A00116.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00116&part_code=4"
+  },
+  {
+    "id": "A001001",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크X-100",
+    "price": "66,000원",
+    "image": "./products/official/A001001.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A001001&part_code=4"
+  },
+  {
+    "id": "A00102",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크뉴로",
+    "price": "132,000원",
+    "image": "./products/official/A00102.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00102&part_code=4"
+  },
+  {
+    "id": "A00105",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크슬림컷*2",
+    "price": "264,000원",
+    "image": "./products/official/A00105.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00105&part_code=4"
+  },
+  {
+    "id": "A00072",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "웨이크맥스*2",
+    "price": "264,000원",
+    "image": "./products/official/A00072.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00072&part_code=4"
+  },
+  {
+    "id": "A00023",
+    "partCode": "4",
+    "wing": "health",
+    "source": "health",
+    "title": "블랙자임*2",
+    "price": "264,000원",
+    "image": "./products/official/A00023.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00023&part_code=4"
+  },
+  {
+    "id": "A00166",
+    "partCode": "5",
+    "wing": "beauty",
+    "source": "beauty",
+    "title": "웨이셀디펜스UV쉴드",
+    "price": "66,000원",
+    "image": "./products/official/A00166.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00166&part_code=5"
+  },
+  {
+    "id": "A00165",
+    "partCode": "5",
+    "wing": "beauty",
+    "source": "beauty",
+    "title": "웨이셀시그널부스터",
+    "price": "79,200원",
+    "image": "./products/official/A00165.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00165&part_code=5"
+  },
+  {
+    "id": "A00164",
+    "partCode": "5",
+    "wing": "beauty",
+    "source": "beauty",
+    "title": "웨이셀배리어리페어크림",
+    "price": "92,400원",
+    "image": "./products/official/A00164.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00164&part_code=5"
+  },
+  {
+    "id": "A00163",
+    "partCode": "5",
+    "wing": "beauty",
+    "source": "beauty",
+    "title": "웨이셀코어엑티브세럼",
+    "price": "66,000원",
+    "image": "./products/official/A00163.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00163&part_code=5"
+  },
+  {
+    "id": "A00111",
+    "partCode": "22",
+    "wing": "health",
+    "source": "main",
+    "title": "웨이크이뮨",
+    "price": "",
+    "image": "./products/official/A00111.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00111&part_code=22"
+  },
+  {
+    "id": "A00110",
+    "partCode": "22",
+    "wing": "health",
+    "source": "main",
+    "title": "웨이크파워",
+    "price": "",
+    "image": "./products/official/A00110.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00110&part_code=22"
+  },
+  {
+    "id": "A00097",
+    "partCode": "22",
+    "wing": "health",
+    "source": "main",
+    "title": "웨이크X-100",
+    "price": "",
+    "image": "./products/official/A00097.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00097&part_code=22"
+  },
+  {
+    "id": "A00022",
+    "partCode": "22",
+    "wing": "health",
+    "source": "main",
+    "title": "블랙자임",
+    "price": "",
+    "image": "./products/official/A00022.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00022&part_code=22"
+  },
+  {
+    "id": "A00177",
+    "partCode": "23",
+    "wing": "health",
+    "source": "main",
+    "title": "웨이크클린자임",
+    "price": "",
+    "image": "./products/official/A00177.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00177&part_code=23"
+  },
+  {
+    "id": "A00176",
+    "partCode": "23",
+    "wing": "health",
+    "source": "main",
+    "title": "웨이크큐민",
+    "price": "",
+    "image": "./products/official/A00176.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00176&part_code=23"
+  },
+  {
+    "id": "A00712",
+    "partCode": "23",
+    "wing": "health",
+    "source": "main",
+    "title": "웨이크위",
+    "price": "",
+    "image": "./products/official/A00712.jpg",
+    "purchaseUrl": "https://www.wakekor.co.kr/kr/shopping/shopping.php?smode=category_detail&id=A00712&part_code=23"
+  }
+]
