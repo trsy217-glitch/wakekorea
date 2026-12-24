@@ -12,6 +12,7 @@ interface ThreeModelModalProps {
 }
 
 const TEAL = '#2dd4bf';
+const GOLD = '#e0bd7c';
 
 /**
  * Exact interactive implementation of connect-ai-motion "remotion/three-model":
@@ -304,7 +305,7 @@ export const ThreeModelModal: React.FC<ThreeModelModalProps> = ({ product, lang,
             position: 'relative',
             height: isMobile ? 'clamp(235px, 34dvh, 320px)' : 'auto',
             minHeight: isMobile ? 235 : 460,
-            background: 'radial-gradient(circle at 38% 34%, rgba(45, 212, 191, 0.22) 0%, #151411 56%, #0b0a08 100%)',
+            background: 'radial-gradient(circle at 38% 34%, rgba(215, 179, 108, 0.2) 0%, #17120e 56%, #0b0806 100%)',
             cursor: 'grab',
             touchAction: 'none',
           }}
@@ -350,7 +351,7 @@ export const ThreeModelModal: React.FC<ThreeModelModalProps> = ({ product, lang,
             }}
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <RotateCw size={13} color={TEAL} /> {t.modelDragHint}
+              <RotateCw size={13} color={GOLD} /> {t.modelDragHint}
             </span>
           </div>
         </div>
@@ -371,7 +372,7 @@ export const ThreeModelModal: React.FC<ThreeModelModalProps> = ({ product, lang,
                 style={{
                   fontSize: 11,
                   letterSpacing: '0.18em',
-                  color: TEAL,
+                  color: GOLD,
                   fontWeight: 800,
                   textTransform: 'uppercase',
                 }}
@@ -420,8 +421,8 @@ export const ThreeModelModal: React.FC<ThreeModelModalProps> = ({ product, lang,
                   marginTop: 14,
                   padding: '10px 12px',
                   borderRadius: 14,
-                  background: 'rgba(45, 212, 191, 0.1)',
-                  border: '1px solid rgba(45, 212, 191, 0.32)',
+                  background: 'rgba(215, 179, 108, 0.1)',
+                  border: '1px solid rgba(215, 179, 108, 0.34)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -434,7 +435,7 @@ export const ThreeModelModal: React.FC<ThreeModelModalProps> = ({ product, lang,
                     alt={product.name[lang]}
                     style={{ width: 58, height: 46, objectFit: 'contain', background: 'rgba(255,255,255,0.06)', borderRadius: 8, padding: 3 }}
                   />
-                  <div style={{ fontSize: 12, color: '#99f6e4', fontWeight: 600 }}>
+                  <div style={{ fontSize: 12, color: '#f1d9a6', fontWeight: 600 }}>
                     <Layers size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
                     제품 이미지 보기
                   </div>
@@ -447,9 +448,9 @@ export const ThreeModelModal: React.FC<ThreeModelModalProps> = ({ product, lang,
                       style={{
                         padding: '4px 9px',
                         borderRadius: 999,
-                        border: '1px solid rgba(45,212,191,0.5)',
-                        background: activeImgIdx === i ? TEAL : 'transparent',
-                        color: activeImgIdx === i ? '#0c1413' : '#ccfbf1',
+                        border: '1px solid rgba(215,179,108,0.55)',
+                        background: activeImgIdx === i ? GOLD : 'transparent',
+                        color: activeImgIdx === i ? '#1a120a' : '#f3e2bd',
                         fontSize: 11,
                         fontWeight: 800,
                         cursor: 'pointer',

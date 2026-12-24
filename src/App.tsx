@@ -254,6 +254,7 @@ export function App() {
     <div style={{ position: 'fixed', inset: 0, height: '100dvh', overflow: 'hidden', background: '#080908' }}>
       {/* TRUE REAL-TIME 3D THREE.JS WALKABLE CANVAS */}
       <div ref={mountRef} style={{ position: 'fixed', inset: 0, touchAction: 'none' }} />
+      <div className="lux-vignette" />
 
       {/* STAGE 1: Blender Opening Video (wake-opening.mp4) */}
       {introStage === 'video' && (
@@ -328,7 +329,7 @@ export function App() {
 
           <button
             onClick={handleVideoEndOrSkip}
-            className="pulse-gold"
+            className="pulse-gold lux-cta"
             style={{
               position: 'absolute',
               bottom: isMobile ? 'calc(env(safe-area-inset-bottom, 0px) + 22px)' : 36,
@@ -407,7 +408,7 @@ export function App() {
         >
           <button
             onClick={() => worldRef.current?.enterWellnessDoor()}
-            className="pulse-gold"
+            className="pulse-gold lux-cta"
             style={{
               pointerEvents: 'auto',
               padding: isMobile ? '12px 20px' : '14px 28px',
@@ -504,10 +505,10 @@ export function App() {
                 </button>
                 <div style={{ width: 1, height: 14, background: 'rgba(228,195,130,0.32)', flexShrink: 0 }} />
                 <span
+                  className="lux-title"
                   style={{
-                    fontSize: 12,
-                    fontWeight: 800,
-                    color: '#fff8ec',
+                    fontSize: 13.5,
+                    color: '#f6e6c4',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -670,8 +671,8 @@ export function App() {
                 </button>
                 <div style={{ width: 1, height: 22, background: 'rgba(228,195,130,0.3)' }} />
                 <div>
-                  <div style={{ fontSize: 13.5, fontWeight: 800, color: '#fff8ec' }}>{t.rooms[room].title}</div>
-                  <div style={{ fontSize: 11, color: 'rgba(250,244,234,0.78)' }}>{t.rooms[room].subtitle}</div>
+                  <div className="lux-title" style={{ fontSize: 16.5, color: '#f6e6c4' }}>{t.rooms[room].title}</div>
+                  <div style={{ fontSize: 11, color: 'rgba(236, 214, 170, 0.78)', letterSpacing: '0.04em' }}>{t.rooms[room].subtitle}</div>
                 </div>
               </div>
 
@@ -799,8 +800,8 @@ export function App() {
             pointerEvents: 'none',
             padding: '8px 18px',
             borderRadius: 999,
-            background: 'rgba(15, 16, 15, 0.88)',
-            border: '1px solid rgba(45, 212, 191, 0.78)',
+            background: 'linear-gradient(160deg, rgba(40, 29, 22, 0.92), rgba(15, 11, 9, 0.94))',
+            border: '1px solid rgba(236, 205, 146, 0.8)',
             color: '#fff8ec',
             fontSize: 13.5,
             fontWeight: 700,
@@ -862,7 +863,7 @@ export function App() {
                   padding: isMobile ? '7px 11px' : '7px 14px',
                   borderRadius: 999,
                   border: 'none',
-                  background: showroomWing === 'all' ? '#e4c382' : 'transparent',
+                  background: showroomWing === 'all' ? 'linear-gradient(180deg, #f3dcaa, #c99d55)' : 'transparent',
                   color: showroomWing === 'all' ? '#16120e' : '#faf2e4',
                   fontSize: isMobile ? 11.5 : 12,
                   fontWeight: 800,
@@ -881,8 +882,8 @@ export function App() {
                   padding: isMobile ? '7px 11px' : '7px 14px',
                   borderRadius: 999,
                   border: 'none',
-                  background: showroomWing === 'health' ? '#2dd4bf' : 'transparent',
-                  color: showroomWing === 'health' ? '#0d1918' : '#ccfbf1',
+                  background: showroomWing === 'health' ? 'linear-gradient(180deg, #d3dcb6, #a9b98a)' : 'transparent',
+                  color: showroomWing === 'health' ? '#1c2216' : '#e3ead2',
                   fontSize: isMobile ? 11.5 : 12,
                   fontWeight: 800,
                   cursor: 'pointer',
@@ -904,8 +905,8 @@ export function App() {
                   padding: isMobile ? '7px 11px' : '7px 14px',
                   borderRadius: 999,
                   border: 'none',
-                  background: showroomWing === 'beauty' ? '#c084fc' : 'transparent',
-                  color: showroomWing === 'beauty' ? '#180d24' : '#f3e8ff',
+                  background: showroomWing === 'beauty' ? 'linear-gradient(180deg, #f2cfc0, #d39f8b)' : 'transparent',
+                  color: showroomWing === 'beauty' ? '#2a1610' : '#f7e2d9',
                   fontSize: isMobile ? 11.5 : 12,
                   fontWeight: 800,
                   cursor: 'pointer',

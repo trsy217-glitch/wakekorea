@@ -526,9 +526,9 @@ export const UI_TEXT: Record<
     ],
     roomScript: {
       wellness:
-        '안녕하세요, 마니입니다. 웨이크코리아 웰니스 라운지에 오신 것을 환영해요. 아침 운동 후 웨이크핏으로 상쾌하게 하루를 열어 보세요. 뒤쪽 웨이크코리아 문으로 들어가면 브랜드 공간이 펼쳐집니다.',
+        '안녕하세요, 마니입니다. 웨이크코리아 웰니스 라운지에 오신 것을 환영해요. 웨이크핏 한 잔으로 상쾌한 아침을 시작해 보세요. 웨이크코리아 문을 터치하면 문이 열리고, 다른 곳을 터치하면 라운지를 둘러볼 수 있어요.',
       gallery:
-        '웨이크코리아의 세 가지 핵심 공간을 안내해 드릴게요. 1. 웰니스제품 쇼룸, 2. 비즈니스 아카데미, 3. 비움 프로그램 중 원하시는 공간을 선택해 보세요.',
+        '브랜드 갤러리에 오신 것을 환영해요. 왼쪽 고흐의 별이 빛나는 밤은 1번 웰니스제품 쇼룸이에요. 건강식품관과 뷰티관에서 웨이크코리아 제품을 살펴보고 구매할 수 있어요. 가운데 해바라기는 2번 비즈니스 아카데미예요. 비움·채움·깨움, 보상플랜, 웨이크코리아 비전을 배울 수 있어요. 오른쪽 사이프러스가 있는 밀밭은 3번 비움 프로그램이에요. 숙소와 건식 사우나에서 정기적인 몸속 청소를 경험할 수 있어요. 그림이나 아래 이름표를 눌러 원하는 공간으로 들어가 보세요.',
       showroom:
         '웰니스제품 쇼룸입니다. 왼쪽 건강식품관과 오른쪽 뷰티관으로 나누어져 있어요. 궁금한 제품을 선택하시면 자세한 안내와 구매를 도와드릴게요.',
       academy:
@@ -622,9 +622,9 @@ export const UI_TEXT: Record<
     ],
     roomScript: {
       wellness:
-        'Hello, I am Mani. Welcome to the WAKE Korea Wellness Lounge. Enjoy WAKE Fit after your morning workout, and step through the WAKE Korea door ahead.',
+        'Hello, I am Mani. Welcome to the WAKE Korea Wellness Lounge. Start a refreshing morning with WAKE Fit. Tap the WAKE Korea door to open it, or tap anywhere else to look around the lounge.',
       gallery:
-        'Explore WAKE Korea’s three core spaces: Wellness Product Showroom, Business Academy, and Emptying Program. Choose any space to enter.',
+        'Welcome to the Brand Gallery. On the left, Van Gogh’s The Starry Night is Space 1, the Wellness Product Showroom, where you can explore and buy WAKE Korea health and beauty products. In the center, Sunflowers is Space 2, the Business Academy, covering Empty Fill Awaken, the Compensation Plan, and the WAKE Korea Vision. On the right, Wheatfield with Cypresses is Space 3, the Emptying Program, with retreat lodges and a dry sauna for regular inner cleansing. Tap a painting or its nameplate to enter.',
       showroom:
         'Welcome to the Wellness Product Showroom, featuring our Health Food Wing on the left and Beauty Wing on the right. Select any product for details and direct purchase.',
       academy:
@@ -718,9 +718,9 @@ export const UI_TEXT: Record<
     ],
     roomScript: {
       wellness:
-        'こんにちは、マニです。ウェイクコリア・ウェルネスラウンジへようこそ。朝の運動後にウェイクフィットを楽しみ、奥の扉からお進みください。',
+        'こんにちは、マニです。ウェイクコリア・ウェルネスラウンジへようこそ。ウェイクフィットで爽やかな朝を始めましょう。ウェイクコリアの扉をタッチすると扉が開き、ほかの場所をタッチするとラウンジを見て回れます。',
       gallery:
-        'ウェイクコリアの3つの空間をご案内します。ウェルネス製品ショールーム、ビジネスアカデミー、ビウムプログラムからお選びください。',
+        'ブランドギャラリーへようこそ。左のゴッホ『星月夜』は1番、ウェルネス製品ショールームです。健康食品館とビューティー館でウェイクコリアの製品をご覧いただき、ご購入いただけます。中央の『ひまわり』は2番、ビジネスアカデミーです。空・満・覚醒、報酬プラン、ウェイクコリア・ビジョンを学べます。右の『糸杉のある麦畑』は3番、ビウムプログラムです。宿泊棟と乾式サウナで定期的な体内クレンズを体験できます。絵か下の名札をタッチして、お好きな空間へお進みください。',
       showroom:
         'ウェルネス製品ショールームです。左が健康食品館、右がビューティー館となっております。気になる製品を選ぶと詳細とご購入へご案内します。',
       academy:
@@ -814,9 +814,9 @@ export const UI_TEXT: Record<
     ],
     roomScript: {
       wellness:
-        '您好，我是馬尼。歡迎來到 WAKE Korea 養生空間。晨間運動後享用 WAKE Fit，推開後方大門即可探索更多品牌空間。',
+        '您好，我是馬尼。歡迎來到 WAKE Korea 養生空間。用一杯 WAKE Fit 開啟清爽的早晨吧。輕觸 WAKE Korea 大門即可開門，輕觸其他地方就能參觀整個空間。',
       gallery:
-        '為您介紹 WAKE Korea 三大主題空間：養生產品展示廳、商業學院與淨空體驗計畫，請選擇您想參觀的空間。',
+        '歡迎來到品牌藝廊。左邊梵谷的《星夜》是一號養生產品展示廳，可以在健康食品館與美妝保養館參觀並購買 WAKE Korea 產品。中間的《向日葵》是二號商業學院，可以了解淨空充盈喚醒、獎勵制度與 WAKE Korea 願景。右邊的《有柏樹的麥田》是三號淨空體驗計畫，可以在住宿小屋與乾式三溫暖體驗定期的體內淨化。點選畫作或下方名牌，即可進入想參觀的空間。',
       showroom:
         '歡迎來到養生產品展示廳，左側為健康食品館，右側為美妝保養館。點選產品即可查看詳情並前往購買。',
       academy:

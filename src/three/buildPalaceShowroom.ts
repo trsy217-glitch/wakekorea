@@ -672,7 +672,7 @@ export function buildPalaceShowroom(
 
   // 8. WING SIGNS mounted cleanly above the Left (건강식품관) & Right (뷰티관 WAYXEL) center consoles (zero pillar block!)
   const healthWingBannerMat = new THREE.MeshBasicMaterial({
-    map: createWingBannerTex(`🌿 ${t.wingHealth}`, '#2dd4bf', 'rgba(13, 28, 26, 0.88)'),
+    map: createWingBannerTex(`🌿 ${t.wingHealth}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)'),
     transparent: true,
     toneMapped: false,
     side: THREE.DoubleSide,
@@ -683,7 +683,7 @@ export function buildPalaceShowroom(
   g.add(healthSign);
 
   const beautyWingBannerMat = new THREE.MeshBasicMaterial({
-    map: createWingBannerTex(`✨ ${t.wingBeauty}`, '#c084fc', 'rgba(28, 15, 42, 0.88)'),
+    map: createWingBannerTex(`✨ ${t.wingBeauty}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)'),
     transparent: true,
     toneMapped: false,
     side: THREE.DoubleSide,

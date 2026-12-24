@@ -9,6 +9,7 @@ import {
   UI_TEXT,
 } from '../data/content';
 import {
+  createContactShadowTex,
   createOakTex,
   createPlaqueTex,
   createSoftGlowTex,
@@ -65,6 +66,25 @@ const STAGE_Z = -10.0;
 const STAGE_H = 8.95;
 const STAGE_W = (STAGE_H * 16) / 9; // ~15.91 m
 const ROOM_DEPTH = 16.0;
+const BARREL_R = 14.0;
+const BARREL_H = 15.8;
+
+/** Ray-locked world Y of the travertine stone terrace in wellness_pano360.jpg at walking depth z (keeps soles on the stone). */
+function wellnessStoneY(z: number): number {
+  const d = Math.abs(z);
+  const t = THREE.MathUtils.clamp((d - 8.4) / 2.0, 0, 1);
+  const vTarget = THREE.MathUtils.lerp(0.84, 0.817, t);
+  return EYE_Y - (vTarget - 0.5) * BARREL_H * (d / BARREL_R);
+}
+
+interface WomanWaypoint {
+  p: THREE.Vector3;
+  pauseAfter?: number;
+  sip?: boolean;
+  faceAfter?: 1 | -1;
+}
+
+const DOOR_STOP_Z = -10.15;
 
 function uvToStage(u: number, v: number, zOffset = 0.35): THREE.Vector3 {
   const z = STAGE_Z + zOffset;
@@ -123,6 +143,28 @@ export class Wake3DWorld {
   private openingEndMats: THREE.MeshBasicMaterial[] = [];
   private wellnessBackdrop!: THREE.Mesh;
   private wellnessDoorGlow!: THREE.Mesh;
+  private wellnessDoorLight!: THREE.Mesh;
+  private wellnessDoorHalo!: THREE.Mesh;
+  // Real photoreal woman: walks in from the left, sips WAKE Fit, then waits by the WAKE Korea door
+  private womanGroup!: THREE.Group;
+  private womanMesh!: THREE.Mesh;
+  private womanShadowMat!: THREE.MeshBasicMaterial;
+  private womanFrames: THREE.Texture[] = []; // 0: sip, 1-3: side stride (2 = near-idle)
+  private womanBackFrames: THREE.Texture[] = []; // 0-1: rear-3/4 stride toward door
+  private womanPos = new THREE.Vector3(-7.4, wellnessStoneY(-8.7), -8.7);
+  private womanTarget: WomanWaypoint | null = null;
+  private womanQueue: WomanWaypoint[] = [];
+  private womanPause = 0;
+  private womanPauseSip = false;
+  private womanAutoDelay = 0;
+  private womanSpeed = 1.5;
+  private womanEnterOnArrive = false;
+  private womanFollowCam = false;
+  private womanWalkClock = 0;
+  private womanFacing: 1 | -1 = 1;
+  private womanVisualScaleX = 1;
+  private womanRearIdle = false;
+  private doorStartPos = new THREE.Vector3();
   private doorEntering = false;
   private doorEnterProg = 0;
 
@@ -308,12 +350,12 @@ export class Wake3DWorld {
     }
     if (this.healthWingBannerMat) {
       this.healthWingBannerMat.map?.dispose();
-      this.healthWingBannerMat.map = createWingBannerTex(`🌿 ${t.wingHealth}`, '#2dd4bf', 'rgba(13, 28, 26, 0.88)');
+      this.healthWingBannerMat.map = createWingBannerTex(`🌿 ${t.wingHealth}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)');
       this.healthWingBannerMat.needsUpdate = true;
     }
     if (this.beautyWingBannerMat) {
       this.beautyWingBannerMat.map?.dispose();
-      this.beautyWingBannerMat.map = createWingBannerTex(`✨ ${t.wingBeauty}`, '#c084fc', 'rgba(28, 15, 42, 0.88)');
+      this.beautyWingBannerMat.map = createWingBannerTex(`✨ ${t.wingBeauty}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)');
       this.beautyWingBannerMat.needsUpdate = true;
     }
     for (const pp of this.pedestalPlateMats) {
@@ -383,18 +425,60 @@ export class Wake3DWorld {
     if (targetYaw !== undefined) this.fpYaw = targetYaw;
   }
 
-  /** Smoothly glide through the arched WAKE Korea oak door into the Brand Gallery! */
+  /** Woman walks in from the left -> stops at center and sips WAKE Fit -> walks right and waits beside the WAKE Korea door. */
+  public playLoungeIntro() {
+    if (this.currentRoom !== 'wellness') return;
+    this.womanGroup.visible = true;
+    (this.womanMesh.material as THREE.MeshBasicMaterial).opacity = 1;
+    this.womanShadowMat.opacity = 0.92;
+    this.womanPos.set(-7.4, wellnessStoneY(-8.7), -8.7);
+    this.womanGroup.position.copy(this.womanPos);
+    this.womanFacing = 1;
+    this.womanVisualScaleX = 1;
+    this.womanRearIdle = false;
+    this.womanAutoDelay = 0.35;
+    this.womanPause = 0;
+    this.womanSpeed = 1.5;
+    this.womanFollowCam = false;
+    this.womanEnterOnArrive = false;
+    this.womanTarget = { p: new THREE.Vector3(-1.2, wellnessStoneY(-8.7), -8.7), pauseAfter: 2.9, sip: true };
+    this.womanQueue = [{ p: new THREE.Vector3(0.95, wellnessStoneY(-9.35), -9.35), faceAfter: -1 }];
+  }
+
+  /** Woman walks up to the WAKE Korea door; the door opens as she reaches it. */
+  public walkWomanToDoorAndEnter() {
+    if (this.currentRoom !== 'wellness' || this.doorEntering) return;
+    const door = new THREE.Vector3(0, wellnessStoneY(DOOR_STOP_Z), DOOR_STOP_Z);
+    const dist = Math.hypot(door.x - this.womanPos.x, door.z - this.womanPos.z);
+    this.womanAutoDelay = 0;
+    this.womanPause = 0;
+    this.womanQueue = [];
+    this.womanFollowCam = false;
+    if (dist < 0.5 || dist > 5.0) {
+      // Already at the door (or still far off-screen): open right away
+      this.womanTarget = null;
+      this.startDoorOpen();
+      return;
+    }
+    this.womanSpeed = 2.1;
+    this.womanTarget = { p: door };
+    this.womanEnterOnArrive = true;
+  }
+
+  private startDoorOpen() {
+    this.doorEntering = true;
+    this.doorEnterProg = 0;
+    this.doorStartPos.copy(this.womanPos);
+    this.womanEnterOnArrive = false;
+  }
+
+  /** CTA button / door tap: open the WAKE Korea door (woman walks in first). */
   public enterWellnessDoor() {
     if (this.currentRoom !== 'wellness') return;
     if (this.choreoActive) {
-      this.choreoActive = false;
-      this.cb.onChoreographyDone();
+      this.skipChoreographyToDoorView();
     }
-    this.openingEndGroup.visible = false;
-    this.wellnessDoorGlow.visible = true;
-    (this.wellnessBackdrop.material as THREE.MeshBasicMaterial).opacity = 1;
-    this.doorEntering = true;
-    this.doorEnterProg = 0;
+    this.walkWomanToDoorAndEnter();
   }
 
   public startOpeningWalkChoreography() {
@@ -412,6 +496,7 @@ export class Wake3DWorld {
     this.smoothPos.set(0, EYE_Y, 0);
     this.smoothYaw = 0;
     this.smoothPitch = 0;
+    this.playLoungeIntro();
     this.cb.onChoreographyDone();
   }
 
@@ -470,6 +555,7 @@ export class Wake3DWorld {
     this.fpPos.set(0, 0, room === 'showroom' ? 6.75 : 0);
     this.fpYaw = 0;
     this.fpPitch = 0;
+    this.resetDoorLight();
 
     if (room === 'wellness') {
       if (runOpeningChoreo) {
@@ -478,11 +564,13 @@ export class Wake3DWorld {
         this.openingEndGroup.visible = true;
         this.openingEndMats.forEach((m) => (m.opacity = 1));
         this.wellnessDoorGlow.visible = false;
+        this.womanGroup.visible = false;
         (this.wellnessBackdrop.material as THREE.MeshBasicMaterial).opacity = 0;
       } else {
         this.openingEndGroup.visible = false;
         this.wellnessDoorGlow.visible = true;
         (this.wellnessBackdrop.material as THREE.MeshBasicMaterial).opacity = 1;
+        this.playLoungeIntro();
       }
     }
 
@@ -578,6 +666,97 @@ export class Wake3DWorld {
     this.openingEndGroup.add(openFront, openLeft, openRight, openFloor, openCeil);
     this.openingEndGroup.visible = false;
     g.add(this.openingEndGroup);
+
+    // Photoreal woman sprites (all 265x668, bottom-aligned)
+    for (let i = 0; i < 4; i++) this.womanFrames.push(this.loadSRGB(`./scenes/woman_f${i}.png`));
+    for (let i = 0; i < 2; i++) this.womanBackFrames.push(this.loadSRGB(`./scenes/woman_back${i}.png`));
+
+    this.womanGroup = new THREE.Group();
+    const wHeight = 2.86;
+    const wWidth = wHeight * (265 / 668);
+    const wGeo = new THREE.PlaneGeometry(wWidth, wHeight);
+    wGeo.translate(0, wHeight / 2 - 0.045, 0); // remove the 1.5% transparent margin under the sneakers
+    this.womanMesh = new THREE.Mesh(
+      wGeo,
+      new THREE.MeshBasicMaterial({
+        map: this.womanFrames[0],
+        transparent: true,
+        alphaTest: 0.06,
+        toneMapped: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    this.womanMesh.renderOrder = 2;
+    this.womanGroup.add(this.womanMesh);
+
+    const contactTex = createContactShadowTex();
+    this.womanShadowMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity: 0.92, depthWrite: false });
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.84), this.womanShadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(0, 0.008, 0.06);
+    shadow.renderOrder = 1;
+    const soleAO = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.14), this.womanShadowMat);
+    soleAO.position.set(0, 0.018, -0.02);
+    soleAO.renderOrder = 1;
+    this.womanGroup.add(shadow, soleAO);
+    this.womanGroup.position.copy(this.womanPos);
+    this.womanGroup.visible = false;
+    g.add(this.womanGroup);
+
+    // Door-opening light: warm arched glow that parts from the center seam as the double door opens
+    const doorW = 2.9;
+    const rectH = 2.96;
+    const archShape = new THREE.Shape();
+    archShape.moveTo(-doorW / 2, 0);
+    archShape.lineTo(-doorW / 2, rectH);
+    archShape.absellipse(0, rectH, doorW / 2, 0.77, Math.PI, 0, true, 0);
+    archShape.lineTo(doorW / 2, 0);
+    archShape.closePath();
+    const archGeo = new THREE.ShapeGeometry(archShape, 40);
+    const archPos = archGeo.attributes.position;
+    const archUv = new Float32Array(archPos.count * 2);
+    for (let i = 0; i < archPos.count; i++) {
+      archUv[i * 2] = (archPos.getX(i) + doorW / 2) / doorW;
+      archUv[i * 2 + 1] = archPos.getY(i) / (rectH + 0.77);
+    }
+    archGeo.setAttribute('uv', new THREE.BufferAttribute(archUv, 2));
+    const lightCanvas = document.createElement('canvas');
+    lightCanvas.width = 256;
+    lightCanvas.height = 512;
+    const lctx = lightCanvas.getContext('2d')!;
+    const lg = lctx.createRadialGradient(128, 300, 10, 128, 300, 330);
+    lg.addColorStop(0, '#fffaf0');
+    lg.addColorStop(0.35, '#ffe9bf');
+    lg.addColorStop(0.75, '#f2c47e');
+    lg.addColorStop(1, '#c98f45');
+    lctx.fillStyle = lg;
+    lctx.fillRect(0, 0, 256, 512);
+    const lightTex = new THREE.CanvasTexture(lightCanvas);
+    lightTex.colorSpace = THREE.SRGBColorSpace;
+    this.wellnessDoorLight = new THREE.Mesh(
+      archGeo,
+      new THREE.MeshBasicMaterial({ map: lightTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
+    );
+    this.wellnessDoorLight.position.set(0.03, -2.67, -13.3);
+    this.wellnessDoorLight.renderOrder = 1;
+    g.add(this.wellnessDoorLight);
+
+    this.wellnessDoorHalo = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.5, 7.0),
+      new THREE.MeshBasicMaterial({
+        map: createSoftGlowTex(),
+        color: '#ffd9a0',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    this.wellnessDoorHalo.position.set(0.03, -0.6, -13.2);
+    this.wellnessDoorHalo.renderOrder = 1;
+    g.add(this.wellnessDoorHalo);
+    this.resetDoorLight();
 
     // Interactive arched WAKE Korea oak double door hitbox & warm gold arch glow aligned on front cylinder arc!
     // depthWrite: false ensures transparent hitboxes NEVER punch black holes into the background barrel cylinder!
@@ -767,7 +946,7 @@ export class Wake3DWorld {
 
       // Slim picture frame only — ZERO background box behind floating frames!
       const frameMat = new THREE.MeshBasicMaterial({
-        color: '#2dd4bf',
+        color: '#e3c58a',
         transparent: true,
         opacity: 0.92,
         side: THREE.DoubleSide,
@@ -1113,6 +1292,11 @@ export class Wake3DWorld {
     };
 
     const onUp = (e: PointerEvent) => {
+      if (this.doorEntering) {
+        activePointers.delete(e.pointerId);
+        this.dragState = null;
+        return;
+      }
       activePointers.delete(e.pointerId);
       if (activePointers.size < 2) lastPinchDist = null;
       if (pinchedThisGesture) {
@@ -1167,6 +1351,41 @@ export class Wake3DWorld {
       // Clicking empty space while a product is lifted gently sets it back down onto its table!
       if (this.currentRoom === 'showroom' && this.liftedProductId) {
         this.putDownLiftedProduct();
+        return;
+      }
+
+      // Wellness Lounge: tap anywhere other than the door -> the woman walks there and the view follows her around the lounge
+      if (this.currentRoom === 'wellness') {
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const wHit = new THREE.Vector3();
+        const stonePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -wellnessStoneY(-9.0));
+        let wx: number;
+        let wz: number;
+        if (this.raycaster.ray.intersectPlane(stonePlane, wHit)) {
+          wx = wHit.x;
+          wz = wHit.z;
+        } else {
+          // Tapped the walls/ceiling: walk toward that side of the lounge
+          const dir = this.raycaster.ray.direction;
+          wx = dir.x * 9;
+          wz = -8.6;
+        }
+        wx = THREE.MathUtils.clamp(wx, -4.2, 1.9);
+        wz = THREE.MathUtils.clamp(wz, -10.0, -8.4);
+        if (Math.abs(wx) < 0.9 && wz < -9.8) {
+          this.walkWomanToDoorAndEnter();
+          return;
+        }
+        const wy = wellnessStoneY(wz);
+        this.womanAutoDelay = 0;
+        this.womanPause = 0;
+        this.womanQueue = [];
+        this.womanSpeed = 1.55;
+        this.womanFollowCam = true;
+        this.womanEnterOnArrive = false;
+        this.womanTarget = { p: new THREE.Vector3(wx, wy, wz) };
+        this.walkMarker.position.set(wx, wy + 0.02, wz);
+        this.walkMarkerLife = 1.0;
         return;
       }
 
@@ -1259,6 +1478,96 @@ export class Wake3DWorld {
     }
   }
 
+  private resetDoorLight() {
+    if (!this.wellnessDoorLight) return;
+    this.wellnessDoorLight.scale.x = 0.002;
+    (this.wellnessDoorLight.material as THREE.MeshBasicMaterial).opacity = 0;
+    (this.wellnessDoorHalo.material as THREE.MeshBasicMaterial).opacity = 0;
+  }
+
+  /** Photoreal woman: walk / sip / idle with soles locked to the stone terrace; view follows her on tap-walks. */
+  private updateWoman(dt: number, t: number) {
+    if (!this.womanGroup.visible) return;
+    const wMat = this.womanMesh.material as THREE.MeshBasicMaterial;
+    let strideScaleY = 1.0;
+    const idleFrame = () => (this.womanRearIdle ? this.womanBackFrames[0] : this.womanFrames[2]);
+
+    if (this.womanAutoDelay > 0) {
+      this.womanAutoDelay = Math.max(0, this.womanAutoDelay - dt);
+      wMat.map = this.womanFrames[2];
+    } else if (this.womanPause > 0) {
+      this.womanPause = Math.max(0, this.womanPause - dt);
+      wMat.map = this.womanPauseSip ? this.womanFrames[0] : idleFrame();
+      if (this.womanPauseSip) strideScaleY = 1.0 + Math.sin(t * 2.4) * 0.006;
+      if (this.womanPause === 0 && this.womanQueue.length > 0) this.womanTarget = this.womanQueue.shift()!;
+    } else if (this.womanTarget) {
+      const tp = this.womanTarget.p;
+      const dx = tp.x - this.womanPos.x;
+      const dz = tp.z - this.womanPos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.06) {
+        const wp = this.womanTarget;
+        this.womanPos.set(tp.x, wellnessStoneY(tp.z), tp.z);
+        this.womanTarget = null;
+        if (wp.faceAfter) {
+          this.womanFacing = wp.faceAfter;
+          this.womanRearIdle = false;
+        }
+        if (this.womanEnterOnArrive) {
+          this.startDoorOpen();
+          return;
+        }
+        if (wp.pauseAfter && wp.pauseAfter > 0) {
+          this.womanPause = wp.pauseAfter;
+          this.womanPauseSip = Boolean(wp.sip);
+          this.womanRearIdle = false;
+          wMat.map = this.womanPauseSip ? this.womanFrames[0] : idleFrame();
+        } else if (this.womanQueue.length > 0) {
+          this.womanTarget = this.womanQueue.shift()!;
+        } else {
+          wMat.map = idleFrame();
+          this.womanFollowCam = false;
+        }
+      } else {
+        const step = Math.min(dist, dt * this.womanSpeed);
+        this.womanPos.x += (dx / dist) * step;
+        this.womanPos.z += (dz / dist) * step;
+        this.womanPos.y = wellnessStoneY(this.womanPos.z);
+        this.womanWalkClock += dt;
+        const walkingAway = dz < -0.18 && Math.abs(dz) > Math.abs(dx) * 0.42;
+        if (walkingAway) {
+          wMat.map = this.womanBackFrames[Math.floor(this.womanWalkClock * 4.4) % 2];
+          this.womanFacing = dx < -0.12 ? -1 : 1;
+          this.womanRearIdle = true;
+        } else {
+          const cycle = [1, 2, 3, 2];
+          wMat.map = this.womanFrames[cycle[Math.floor(this.womanWalkClock * 5.2) % cycle.length]];
+          if (Math.abs(dx) > 0.06) this.womanFacing = dx >= 0 ? 1 : -1;
+          this.womanRearIdle = false;
+        }
+        strideScaleY = 1.0 + Math.abs(Math.sin(this.womanWalkClock * 8.0)) * 0.016;
+
+        // "Look around": the view pans gently with her while she walks to a tapped spot
+        if (this.womanFollowCam && !this.dragState) {
+          const bearing = Math.atan2(-this.womanPos.x, -this.womanPos.z) * 0.8;
+          let d = bearing - this.fpYaw;
+          d = ((((d + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
+          this.fpYaw += d * Math.min(1, dt * 1.8);
+          this.fpPitch += (0 - this.fpPitch) * Math.min(1, dt * 1.8);
+        }
+      }
+    } else {
+      wMat.map = idleFrame();
+      strideScaleY = 1.0 + Math.sin(t * 2.0) * 0.004;
+    }
+
+    this.womanGroup.position.copy(this.womanPos);
+    this.womanVisualScaleX += (this.womanFacing - this.womanVisualScaleX) * Math.min(1, dt * 11);
+    const sx = Math.abs(this.womanVisualScaleX) < 0.08 ? (this.womanFacing >= 0 ? 0.08 : -0.08) : this.womanVisualScaleX;
+    this.womanMesh.scale.set(sx, strideScaleY, 1);
+    this.womanGroup.rotation.y = Math.atan2(this.smoothPos.x - this.womanPos.x, this.smoothPos.z - this.womanPos.z);
+  }
+
   private applyCamera(bob: number) {
     this.camera.position.set(this.smoothPos.x, this.smoothPos.y + bob, this.smoothPos.z);
     const look = new THREE.Vector3(
@@ -1289,6 +1598,8 @@ export class Wake3DWorld {
       } else {
         this.skipChoreographyToDoorView();
       }
+    } else if (this.currentRoom === 'wellness' && !this.doorEntering) {
+      this.updateWoman(dt, t);
     }
 
     // 3. First-Person 3D Movement (WASD / Arrows / Click-Floor Walk)
@@ -1341,13 +1652,40 @@ export class Wake3DWorld {
       }
     }
 
-    // 4b. Smooth walk through the arched WAKE Korea door -> Brand Gallery
+    // 4b. WAKE Korea door opens (warm light parts from the seam), the woman walks into the light, camera follows -> Brand Gallery
     if (this.doorEntering && this.currentRoom === 'wellness') {
-      this.doorEnterProg = Math.min(1, this.doorEnterProg + dt * 1.85);
-      this.fpPos.x = THREE.MathUtils.lerp(this.fpPos.x, 0, dt * 4);
-      this.fpPos.z = THREE.MathUtils.lerp(this.fpPos.z, -5.2, dt * 3.2);
-      this.fpYaw = THREE.MathUtils.lerp(this.fpYaw, 0, dt * 4);
-      if (this.doorEnterProg >= 1) {
+      this.doorEnterProg = Math.min(1, this.doorEnterProg + dt * 0.62);
+      const p = this.doorEnterProg;
+      const ease = (x: number) => x * x * (3 - 2 * x);
+      const open = ease(THREE.MathUtils.clamp(p / 0.5, 0, 1));
+      this.wellnessDoorLight.scale.x = Math.max(0.002, open);
+      (this.wellnessDoorLight.material as THREE.MeshBasicMaterial).opacity = Math.min(1, open * 1.4);
+      (this.wellnessDoorHalo.material as THREE.MeshBasicMaterial).opacity = open * 0.85;
+      this.wellnessDoorHalo.scale.setScalar(0.6 + open * 0.6);
+
+      // Woman steps through the doorway and dissolves into the light
+      const walkK = ease(THREE.MathUtils.clamp((p - 0.18) / 0.6, 0, 1));
+      const wz = THREE.MathUtils.lerp(this.doorStartPos.z, -10.8, walkK);
+      this.womanPos.set(THREE.MathUtils.lerp(this.doorStartPos.x, 0, walkK), wellnessStoneY(wz), wz);
+      this.womanGroup.position.copy(this.womanPos);
+      const wMat = this.womanMesh.material as THREE.MeshBasicMaterial;
+      if (walkK > 0 && walkK < 1) {
+        this.womanWalkClock += dt;
+        wMat.map = this.womanBackFrames[Math.floor(this.womanWalkClock * 4.4) % 2];
+      }
+      const fade = 1 - THREE.MathUtils.clamp((p - 0.42) / 0.36, 0, 1);
+      wMat.opacity = fade;
+      this.womanShadowMat.opacity = 0.92 * fade;
+      this.womanMesh.scale.set(this.womanVisualScaleX, 1, 1);
+      this.womanGroup.rotation.y = Math.atan2(this.smoothPos.x - this.womanPos.x, this.smoothPos.z - this.womanPos.z);
+
+      this.fpYaw = THREE.MathUtils.lerp(this.fpYaw, 0, dt * 3);
+      this.fpPitch = THREE.MathUtils.lerp(this.fpPitch, 0, dt * 3);
+      if (p > 0.45) {
+        this.fpPos.x = THREE.MathUtils.lerp(this.fpPos.x, 0, dt * 3);
+        this.fpPos.z = THREE.MathUtils.lerp(this.fpPos.z, -4.2, dt * 2.2);
+      }
+      if (p >= 1) {
         this.doorEntering = false;
         this.cb.onSelectRoom('gallery');
       }
@@ -1398,7 +1736,7 @@ export class Wake3DWorld {
       const travel = (-span * 0.8 + span * 1.6 * p) * (this.screenReverse ? -1 : 1);
       this.screenWallGroup.position.x = -travel;
 
-      const accent = new THREE.Color(this.showroomWing === 'beauty' ? '#c084fc' : '#2dd4bf');
+      const accent = new THREE.Color('#e3c58a');
       const cream = new THREE.Color('#EBE2D2');
       for (const en of this.screenEntries) {
         const near = 1 - Math.min(1, Math.abs(en.along - travel) / (step * 1.55));

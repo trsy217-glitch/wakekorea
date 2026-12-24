@@ -100,7 +100,7 @@ export const ManiDocentWidget: React.FC<ManiDocentWidgetProps> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: '#f5d593' }}>🍇 {t.maniName}</span>
+                <span className="lux-title" style={{ fontSize: 15, color: '#f3d99f' }}>🍇 {t.maniName}</span>
                 {isPlaying && (
                   <div style={{ display: 'inline-flex', gap: 2.5, alignItems: 'center' }}>
                     <span className="sound-bar" style={{ animationDelay: '0s' }} />
@@ -310,7 +310,7 @@ export const ManiDocentWidget: React.FC<ManiDocentWidgetProps> = ({
                 }}
               />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: '#fff7e8' }}>{t.maniName}</div>
+                <div className="lux-title" style={{ fontSize: 19, color: '#f6e6c4' }}>{t.maniName}</div>
                 <div style={{ fontSize: 11.5, color: '#ebd09a', marginTop: 2 }}>{t.maniSub}</div>
               </div>
               <button
