@@ -9,7 +9,6 @@ import {
   UI_TEXT,
 } from '../data/content';
 import {
-  createContactShadowTex,
   createOakTex,
   createPlaqueTex,
   createSoftGlowTex,
@@ -66,40 +65,6 @@ const STAGE_Z = -10.0;
 const STAGE_H = 8.95;
 const STAGE_W = (STAGE_H * 16) / 9; // ~15.91 m
 const ROOM_DEPTH = 16.0;
-const BARREL_R = 14.0;
-const BARREL_H = 15.8;
-
-/** Ray-locked world Y of the travertine stone terrace in wellness_pano360.jpg at walking depth z (keeps soles on the stone). */
-function wellnessStoneY(z: number): number {
-  const d = Math.abs(z);
-  const t = THREE.MathUtils.clamp((d - 8.4) / 2.0, 0, 1);
-  const vTarget = THREE.MathUtils.lerp(0.84, 0.817, t);
-  return EYE_Y - (vTarget - 0.5) * BARREL_H * (d / BARREL_R);
-}
-
-interface WomanWaypoint {
-  p: THREE.Vector3;
-  pauseAfter?: number;
-  sip?: boolean;
-  faceAfter?: 1 | -1;
-}
-
-const DOOR_STOP_Z = -10.15;
-// Photoreal woman sprite sheet v2 (all frames share one bottom-aligned canvas): width / height
-const WOMAN_ASPECT = 240 / 612;
-// Opening (first oak-barrel room) placement: depth, on-screen height and the floor line in opening_end.png
-const OPEN_Z = -7.0;
-const OPEN_H = 2.5;
-const OPEN_FLOOR_Y = EYE_Y - 0.37 * (2 * 7.0 * Math.tan(THREE.MathUtils.degToRad(23)));
-const OPEN_START_X = -1.6;
-const OPEN_END_X = 4.8;
-// Choreography timeline in the first oak-barrel room (seconds)
-const CH_FADE_IN = 0.7;
-const CH_SIP_END = 3.9;
-const CH_IDLE_END = 4.4;
-const CH_WALK_END = 7.6;
-const CH_DISSOLVE_START = 6.3;
-
 function uvToStage(u: number, v: number, zOffset = 0.35): THREE.Vector3 {
   const z = STAGE_Z + zOffset;
   const k = Math.abs(z) / Math.abs(STAGE_Z);
@@ -113,7 +78,7 @@ function uvToStage(u: number, v: number, zOffset = 0.35): THREE.Vector3 {
  * 2. Showroom: Clean empty-floor palace + 5 REAL solid 3D dark-mahogany brass-trimmed pedestals physically
  *    standing on the marble floor with every .glb product physically seated on top (zero floating from any angle!),
  *    CleanZyme floating 2nd image removed, plus background-free floating 3D remotion/three-screens frames overhead.
- * 3. Wellness Lounge: Clean empty oak-barrel lounge + REAL animated photorealistic woman (side & rear walk sprites)
+ * 3. Wellness Lounge: Clean seamless 360° oak-barrel lounge; tap the WAKE Korea door (or the CTA) and it opens in warm light
  *    who walks automatically from opening -> lounge -> WAKE Korea door AND walks anywhere you click with the mouse!
  */
 export class Wake3DWorld {
@@ -159,26 +124,6 @@ export class Wake3DWorld {
   private wellnessDoorGlow!: THREE.Mesh;
   private wellnessDoorLight!: THREE.Mesh;
   private wellnessDoorHalo!: THREE.Mesh;
-  // Real photoreal woman: walks in from the left, sips WAKE Fit, then waits by the WAKE Korea door
-  private womanGroup!: THREE.Group;
-  private womanMesh!: THREE.Mesh;
-  private womanShadowMat!: THREE.MeshBasicMaterial;
-  private womanFrames: THREE.Texture[] = []; // 0: sip, 1: idle, 2-5: side walk cycle
-  private womanBackFrames: THREE.Texture[] = []; // 0-1: rear-3/4 stride toward door
-  private womanPos = new THREE.Vector3(-7.4, wellnessStoneY(-8.7), -8.7);
-  private womanTarget: WomanWaypoint | null = null;
-  private womanQueue: WomanWaypoint[] = [];
-  private womanPause = 0;
-  private womanPauseSip = false;
-  private womanAutoDelay = 0;
-  private womanSpeed = 1.5;
-  private womanEnterOnArrive = false;
-  private womanFollowCam = false;
-  private womanWalkClock = 0;
-  private womanFacing: 1 | -1 = 1;
-  private womanVisualScaleX = 1;
-  private womanRearIdle = false;
-  private doorStartPos = new THREE.Vector3();
   private doorEntering = false;
   private doorEnterProg = 0;
 
@@ -439,63 +384,19 @@ export class Wake3DWorld {
     if (targetYaw !== undefined) this.fpYaw = targetYaw;
   }
 
-  /** In the WAKE Korea lounge: she walks in from the left and waits beside the WAKE Korea door (she already had her WAKE Fit in the first room). */
-  public playLoungeIntro() {
-    if (this.currentRoom !== 'wellness') return;
-    this.womanGroup.visible = true;
-    this.womanGroup.scale.setScalar(1);
-    const mat = this.womanMesh.material as THREE.MeshBasicMaterial;
-    mat.opacity = 1;
-    mat.color.set('#fff0de');
-    this.womanShadowMat.opacity = 0.92;
-    this.womanPos.set(-7.4, wellnessStoneY(-8.7), -8.7);
-    this.womanGroup.position.copy(this.womanPos);
-    this.womanFacing = 1;
-    this.womanVisualScaleX = 1;
-    this.womanRearIdle = false;
-    this.womanAutoDelay = 0.2;
-    this.womanPause = 0;
-    this.womanSpeed = 1.9;
-    this.womanFollowCam = false;
-    this.womanEnterOnArrive = false;
-    this.womanTarget = { p: new THREE.Vector3(0.95, wellnessStoneY(-9.35), -9.35), faceAfter: -1 };
-    this.womanQueue = [];
-  }
-
-  /** Woman walks up to the WAKE Korea door; the door opens as she reaches it. */
-  public walkWomanToDoorAndEnter() {
-    if (this.currentRoom !== 'wellness' || this.doorEntering) return;
-    const door = new THREE.Vector3(0, wellnessStoneY(DOOR_STOP_Z), DOOR_STOP_Z);
-    const dist = Math.hypot(door.x - this.womanPos.x, door.z - this.womanPos.z);
-    this.womanAutoDelay = 0;
-    this.womanPause = 0;
-    this.womanQueue = [];
-    this.womanFollowCam = false;
-    if (dist < 0.5 || dist > 5.0) {
-      // Already at the door (or still far off-screen): open right away
-      this.womanTarget = null;
-      this.startDoorOpen();
-      return;
-    }
-    this.womanSpeed = 2.1;
-    this.womanTarget = { p: door };
-    this.womanEnterOnArrive = true;
-  }
-
   private startDoorOpen() {
+    if (this.doorEntering) return;
     this.doorEntering = true;
     this.doorEnterProg = 0;
-    this.doorStartPos.copy(this.womanPos);
-    this.womanEnterOnArrive = false;
   }
 
-  /** CTA button / door tap: open the WAKE Korea door (woman walks in first). */
+  /** CTA button / door tap: the WAKE Korea door opens with warm light, then the Brand Gallery. */
   public enterWellnessDoor() {
     if (this.currentRoom !== 'wellness') return;
     if (this.choreoActive) {
       this.skipChoreographyToDoorView();
     }
-    this.walkWomanToDoorAndEnter();
+    this.startDoorOpen();
   }
 
   public startOpeningWalkChoreography() {
@@ -513,7 +414,6 @@ export class Wake3DWorld {
     this.smoothPos.set(0, EYE_Y, 0);
     this.smoothYaw = 0;
     this.smoothPitch = 0;
-    this.playLoungeIntro();
     this.cb.onChoreographyDone();
   }
 
@@ -581,28 +481,11 @@ export class Wake3DWorld {
         this.openingEndGroup.visible = true;
         this.openingEndMats.forEach((m) => (m.opacity = 1));
         this.wellnessDoorGlow.visible = false;
-        // First oak-barrel room: the woman appears, drinks her WAKE Fit, then walks off to the right
-        this.womanGroup.visible = true;
-        this.womanGroup.scale.setScalar(OPEN_H / 2.86);
-        this.womanPos.set(OPEN_START_X, OPEN_FLOOR_Y, OPEN_Z);
-        this.womanGroup.position.copy(this.womanPos);
-        this.womanGroup.rotation.y = 0;
-        this.womanFacing = 1;
-        this.womanVisualScaleX = 1;
-        this.womanMesh.scale.set(1, 1, 1);
-        const wm = this.womanMesh.material as THREE.MeshBasicMaterial;
-        wm.map = this.womanFrames[0];
-        wm.opacity = 0;
-        wm.color.set('#fff6ec');
-        this.womanShadowMat.opacity = 0;
-        this.womanTarget = null;
-        this.womanQueue = [];
         (this.wellnessBackdrop.material as THREE.MeshBasicMaterial).opacity = 0;
       } else {
         this.openingEndGroup.visible = false;
         this.wellnessDoorGlow.visible = true;
         (this.wellnessBackdrop.material as THREE.MeshBasicMaterial).opacity = 1;
-        this.playLoungeIntro();
       }
     }
 
@@ -616,7 +499,7 @@ export class Wake3DWorld {
 
   // ------------------------------------------------------------------
   // 1. SEAMLESS 360째 CURVED OAK BARREL WELLNESS LOUNGE
-  //    (Continuous circular oak-barrel cylinder with zero box seams + grounded 4-direction turning woman!)
+  //    (Continuous circular oak-barrel cylinder with zero box seams)
   // ------------------------------------------------------------------
   private buildWellnessRoom() {
     const g = this.roomGroups.wellness;
@@ -698,44 +581,6 @@ export class Wake3DWorld {
     this.openingEndGroup.add(openFront, openLeft, openRight, openFloor, openCeil);
     this.openingEndGroup.visible = false;
     g.add(this.openingEndGroup);
-
-    // Photoreal woman sprites v2 (shared bottom-aligned canvas)
-    this.womanFrames.push(this.loadSRGB('./scenes/woman2_sip.png'));
-    this.womanFrames.push(this.loadSRGB('./scenes/woman2_idle.png'));
-    for (let i = 0; i < 4; i++) this.womanFrames.push(this.loadSRGB(`./scenes/woman2_walk${i}.png`));
-    for (let i = 0; i < 2; i++) this.womanBackFrames.push(this.loadSRGB(`./scenes/woman2_back${i}.png`));
-
-    this.womanGroup = new THREE.Group();
-    const wHeight = 2.86;
-    const wWidth = wHeight * WOMAN_ASPECT;
-    const wGeo = new THREE.PlaneGeometry(wWidth, wHeight);
-    wGeo.translate(0, wHeight / 2 - 0.028, 0); // canvas keeps a 6px (~1%) margin under the soles
-    this.womanMesh = new THREE.Mesh(
-      wGeo,
-      new THREE.MeshBasicMaterial({
-        map: this.womanFrames[0],
-        transparent: true,
-        alphaTest: 0.06,
-        toneMapped: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    this.womanMesh.renderOrder = 2;
-    this.womanGroup.add(this.womanMesh);
-
-    const contactTex = createContactShadowTex();
-    this.womanShadowMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity: 0.92, depthWrite: false });
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.84), this.womanShadowMat);
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(0, 0.008, 0.06);
-    shadow.renderOrder = 1;
-    const soleAO = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.14), this.womanShadowMat);
-    soleAO.position.set(0, 0.018, -0.02);
-    soleAO.renderOrder = 1;
-    this.womanGroup.add(shadow, soleAO);
-    this.womanGroup.position.copy(this.womanPos);
-    this.womanGroup.visible = false;
-    g.add(this.womanGroup);
 
     // Door-opening light: warm arched glow that parts from the center seam as the double door opens
     const doorW = 2.9;
@@ -1388,41 +1233,6 @@ export class Wake3DWorld {
         return;
       }
 
-      // Wellness Lounge: tap anywhere other than the door -> the woman walks there and the view follows her around the lounge
-      if (this.currentRoom === 'wellness') {
-        this.raycaster.setFromCamera(this.pointer, this.camera);
-        const wHit = new THREE.Vector3();
-        const stonePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -wellnessStoneY(-9.0));
-        let wx: number;
-        let wz: number;
-        if (this.raycaster.ray.intersectPlane(stonePlane, wHit)) {
-          wx = wHit.x;
-          wz = wHit.z;
-        } else {
-          // Tapped the walls/ceiling: walk toward that side of the lounge
-          const dir = this.raycaster.ray.direction;
-          wx = dir.x * 9;
-          wz = -8.6;
-        }
-        wx = THREE.MathUtils.clamp(wx, -4.2, 1.9);
-        wz = THREE.MathUtils.clamp(wz, -10.0, -8.4);
-        if (Math.abs(wx) < 0.9 && wz < -9.8) {
-          this.walkWomanToDoorAndEnter();
-          return;
-        }
-        const wy = wellnessStoneY(wz);
-        this.womanAutoDelay = 0;
-        this.womanPause = 0;
-        this.womanQueue = [];
-        this.womanSpeed = 1.55;
-        this.womanFollowCam = true;
-        this.womanEnterOnArrive = false;
-        this.womanTarget = { p: new THREE.Vector3(wx, wy, wz) };
-        this.walkMarker.position.set(wx, wy + 0.02, wz);
-        this.walkMarkerLife = 1.0;
-        return;
-      }
-
       // Click/tap anywhere on the floor plane (y = 0.0m) -> Walk your 3D viewpoint smoothly toward that spot!
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const hit = new THREE.Vector3();
@@ -1519,89 +1329,6 @@ export class Wake3DWorld {
     (this.wellnessDoorHalo.material as THREE.MeshBasicMaterial).opacity = 0;
   }
 
-  /** Photoreal woman: walk / sip / idle with soles locked to the stone terrace; view follows her on tap-walks. */
-  private updateWoman(dt: number, t: number) {
-    if (!this.womanGroup.visible) return;
-    const wMat = this.womanMesh.material as THREE.MeshBasicMaterial;
-    let strideScaleY = 1.0;
-    const idleFrame = () => (this.womanRearIdle ? this.womanBackFrames[0] : this.womanFrames[1]);
-
-    if (this.womanAutoDelay > 0) {
-      this.womanAutoDelay = Math.max(0, this.womanAutoDelay - dt);
-      wMat.map = this.womanFrames[1];
-    } else if (this.womanPause > 0) {
-      this.womanPause = Math.max(0, this.womanPause - dt);
-      wMat.map = this.womanPauseSip ? this.womanFrames[0] : idleFrame();
-      if (this.womanPauseSip) strideScaleY = 1.0 + Math.sin(t * 2.4) * 0.006;
-      if (this.womanPause === 0 && this.womanQueue.length > 0) this.womanTarget = this.womanQueue.shift()!;
-    } else if (this.womanTarget) {
-      const tp = this.womanTarget.p;
-      const dx = tp.x - this.womanPos.x;
-      const dz = tp.z - this.womanPos.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist < 0.06) {
-        const wp = this.womanTarget;
-        this.womanPos.set(tp.x, wellnessStoneY(tp.z), tp.z);
-        this.womanTarget = null;
-        if (wp.faceAfter) {
-          this.womanFacing = wp.faceAfter;
-          this.womanRearIdle = false;
-        }
-        if (this.womanEnterOnArrive) {
-          this.startDoorOpen();
-          return;
-        }
-        if (wp.pauseAfter && wp.pauseAfter > 0) {
-          this.womanPause = wp.pauseAfter;
-          this.womanPauseSip = Boolean(wp.sip);
-          this.womanRearIdle = false;
-          wMat.map = this.womanPauseSip ? this.womanFrames[0] : idleFrame();
-        } else if (this.womanQueue.length > 0) {
-          this.womanTarget = this.womanQueue.shift()!;
-        } else {
-          wMat.map = idleFrame();
-          this.womanFollowCam = false;
-        }
-      } else {
-        const step = Math.min(dist, dt * this.womanSpeed);
-        this.womanPos.x += (dx / dist) * step;
-        this.womanPos.z += (dz / dist) * step;
-        this.womanPos.y = wellnessStoneY(this.womanPos.z);
-        this.womanWalkClock += dt;
-        const walkingAway = dz < -0.18 && Math.abs(dz) > Math.abs(dx) * 0.42;
-        if (walkingAway) {
-          wMat.map = this.womanBackFrames[Math.floor(this.womanWalkClock * 4.4) % 2];
-          this.womanFacing = dx < -0.12 ? -1 : 1;
-          this.womanRearIdle = true;
-        } else {
-          const cycle = [2, 3, 4, 5];
-          wMat.map = this.womanFrames[cycle[Math.floor(this.womanWalkClock * 5.4) % cycle.length]];
-          if (Math.abs(dx) > 0.06) this.womanFacing = dx >= 0 ? 1 : -1;
-          this.womanRearIdle = false;
-        }
-        strideScaleY = 1.0 + Math.abs(Math.sin(this.womanWalkClock * 8.0)) * 0.016;
-
-        // "Look around": the view pans gently with her while she walks to a tapped spot
-        if (this.womanFollowCam && !this.dragState) {
-          const bearing = Math.atan2(-this.womanPos.x, -this.womanPos.z) * 0.8;
-          let d = bearing - this.fpYaw;
-          d = ((((d + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
-          this.fpYaw += d * Math.min(1, dt * 1.8);
-          this.fpPitch += (0 - this.fpPitch) * Math.min(1, dt * 1.8);
-        }
-      }
-    } else {
-      wMat.map = idleFrame();
-      strideScaleY = 1.0 + Math.sin(t * 2.0) * 0.004;
-    }
-
-    this.womanGroup.position.copy(this.womanPos);
-    this.womanVisualScaleX += (this.womanFacing - this.womanVisualScaleX) * Math.min(1, dt * 11);
-    const sx = Math.abs(this.womanVisualScaleX) < 0.08 ? (this.womanFacing >= 0 ? 0.08 : -0.08) : this.womanVisualScaleX;
-    this.womanMesh.scale.set(sx, strideScaleY, 1);
-    this.womanGroup.rotation.y = Math.atan2(this.smoothPos.x - this.womanPos.x, this.smoothPos.z - this.womanPos.z);
-  }
-
   private applyCamera(bob: number) {
     this.camera.position.set(this.smoothPos.x, this.smoothPos.y + bob, this.smoothPos.z);
     const look = new THREE.Vector3(
@@ -1618,47 +1345,17 @@ export class Wake3DWorld {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
 
-    // 1. First oak-barrel room: woman appears -> sips WAKE Fit -> walks right -> dissolve into the WAKE Korea lounge
+    // 1. Opening dissolve: first oak-barrel room -> WAKE Korea lounge
     if (this.choreoActive && this.currentRoom === 'wellness') {
       this.choreoTime += dt;
-      const ct = this.choreoTime;
       const wellMat = this.wellnessBackdrop.material as THREE.MeshBasicMaterial;
-      const wMat = this.womanMesh.material as THREE.MeshBasicMaterial;
-      const smooth = (x: number) => x * x * (3 - 2 * x);
-      let strideY = 1;
-
-      if (ct < CH_SIP_END) {
-        wMat.map = this.womanFrames[0];
-        wMat.opacity = smooth(Math.min(1, ct / CH_FADE_IN));
-        strideY = 1 + Math.sin(ct * 2.4) * 0.005;
-        this.womanPos.x = OPEN_START_X;
-      } else if (ct < CH_IDLE_END) {
-        wMat.map = this.womanFrames[1];
-        wMat.opacity = 1;
-      } else {
-        const u = Math.min(1, (ct - CH_IDLE_END) / (CH_WALK_END - CH_IDLE_END));
-        this.womanPos.x = THREE.MathUtils.lerp(OPEN_START_X, OPEN_END_X, u);
-        this.womanWalkClock += dt;
-        wMat.map = this.womanFrames[2 + (Math.floor(this.womanWalkClock * 5.4) % 4)];
-        strideY = 1 + Math.abs(Math.sin(this.womanWalkClock * 8.0)) * 0.012;
-      }
-      this.womanGroup.position.set(this.womanPos.x, OPEN_FLOOR_Y, OPEN_Z);
-      this.womanMesh.scale.set(1, strideY, 1);
-      this.womanGroup.rotation.y = 0;
-
-      // Cross-dissolve into the WAKE Korea lounge while she walks out to the right
-      const f = smooth(THREE.MathUtils.clamp((ct - CH_DISSOLVE_START) / (CH_WALK_END - CH_DISSOLVE_START), 0, 1));
+      const u = Math.min(1, this.choreoTime / 1.6);
+      const f = u * u * (3 - 2 * u);
       this.openingEndMats.forEach((m) => (m.opacity = 1 - f));
       wellMat.opacity = f;
-      if (f > 0) wMat.opacity = 1 - f;
-      this.womanShadowMat.opacity = 0.75 * wMat.opacity;
       this.fpYaw = 0;
-      this.fpPos.set(0, 0, 0);
-      if (ct >= CH_WALK_END) {
-        this.skipChoreographyToDoorView();
-      }
-    } else if (this.currentRoom === 'wellness' && !this.doorEntering) {
-      this.updateWoman(dt, t);
+      this.fpPos.set(0, 0, THREE.MathUtils.lerp(0.65, 0, f));
+      if (u >= 1) this.skipChoreographyToDoorView();
     }
 
     // 3. First-Person 3D Movement (WASD / Arrows / Click-Floor Walk)
@@ -1711,7 +1408,7 @@ export class Wake3DWorld {
       }
     }
 
-    // 4b. WAKE Korea door opens (warm light parts from the seam), the woman walks into the light, camera follows -> Brand Gallery
+    // 4b. WAKE Korea door opens (warm light parts from the seam), camera glides in -> Brand Gallery
     if (this.doorEntering && this.currentRoom === 'wellness') {
       this.doorEnterProg = Math.min(1, this.doorEnterProg + dt * 0.62);
       const p = this.doorEnterProg;
@@ -1721,22 +1418,6 @@ export class Wake3DWorld {
       (this.wellnessDoorLight.material as THREE.MeshBasicMaterial).opacity = Math.min(1, open * 1.4);
       (this.wellnessDoorHalo.material as THREE.MeshBasicMaterial).opacity = open * 0.85;
       this.wellnessDoorHalo.scale.setScalar(0.6 + open * 0.6);
-
-      // Woman steps through the doorway and dissolves into the light
-      const walkK = ease(THREE.MathUtils.clamp((p - 0.18) / 0.6, 0, 1));
-      const wz = THREE.MathUtils.lerp(this.doorStartPos.z, -10.8, walkK);
-      this.womanPos.set(THREE.MathUtils.lerp(this.doorStartPos.x, 0, walkK), wellnessStoneY(wz), wz);
-      this.womanGroup.position.copy(this.womanPos);
-      const wMat = this.womanMesh.material as THREE.MeshBasicMaterial;
-      if (walkK > 0 && walkK < 1) {
-        this.womanWalkClock += dt;
-        wMat.map = this.womanBackFrames[Math.floor(this.womanWalkClock * 4.4) % 2];
-      }
-      const fade = 1 - THREE.MathUtils.clamp((p - 0.42) / 0.36, 0, 1);
-      wMat.opacity = fade;
-      this.womanShadowMat.opacity = 0.92 * fade;
-      this.womanMesh.scale.set(this.womanVisualScaleX, 1, 1);
-      this.womanGroup.rotation.y = Math.atan2(this.smoothPos.x - this.womanPos.x, this.smoothPos.z - this.womanPos.z);
 
       this.fpYaw = THREE.MathUtils.lerp(this.fpYaw, 0, dt * 3);
       this.fpPitch = THREE.MathUtils.lerp(this.fpPitch, 0, dt * 3);
