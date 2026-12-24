@@ -382,7 +382,7 @@ export function App() {
       )}
 
       {/* Always-Visible Prominent "WAKE Korea 입장하기" CTA in Wellness Lounge (PC + Mobile optimized!) */}
-      {room === 'wellness' && introStage !== 'video' && (
+      {room === 'wellness' && introStage === 'done' && (
         <div
           style={
             isMobile

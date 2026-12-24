@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import {
   LangCode,
   OfficialScreenItem,
@@ -60,7 +60,7 @@ const SCREEN_DEPTH = [0, -0.82, -0.26, -1.02, -0.15, -0.74];
 const SCREEN_OFF = [0.09, -0.12, 0.11, -0.09, 0.1, -0.1];
 const SCREEN_STEP = 1.98;
 
-// Photorealistic 3D Room Enclosure Dimensions (FOV 46°, 16:9 exact match at Z = -10.0m)
+// Photorealistic 3D Room Enclosure Dimensions (FOV 46째, 16:9 exact match at Z = -10.0m)
 const EYE_Y = 1.62;
 const STAGE_Z = -10.0;
 const STAGE_H = 8.95;
@@ -85,6 +85,20 @@ interface WomanWaypoint {
 }
 
 const DOOR_STOP_Z = -10.15;
+// Photoreal woman sprite sheet v2 (all frames share one bottom-aligned canvas): width / height
+const WOMAN_ASPECT = 240 / 612;
+// Opening (first oak-barrel room) placement: depth, on-screen height and the floor line in opening_end.png
+const OPEN_Z = -7.0;
+const OPEN_H = 2.5;
+const OPEN_FLOOR_Y = EYE_Y - 0.37 * (2 * 7.0 * Math.tan(THREE.MathUtils.degToRad(23)));
+const OPEN_START_X = -1.6;
+const OPEN_END_X = 4.8;
+// Choreography timeline in the first oak-barrel room (seconds)
+const CH_FADE_IN = 0.7;
+const CH_SIP_END = 3.9;
+const CH_IDLE_END = 4.4;
+const CH_WALK_END = 7.6;
+const CH_DISSOLVE_START = 6.3;
 
 function uvToStage(u: number, v: number, zOffset = 0.35): THREE.Vector3 {
   const z = STAGE_Z + zOffset;
@@ -93,9 +107,9 @@ function uvToStage(u: number, v: number, zOffset = 0.35): THREE.Vector3 {
 }
 
 /**
- * WAKE Korea Photorealistic 360° 3D Walkable Engine (v5):
+ * WAKE Korea Photorealistic 360째 3D Walkable Engine (v5):
  * 1. Dedicated Front / Left / Right / Back photorealistic architectural views + real textured 3D floors & ceilings
- *    in ALL 5 spaces (Showroom, Academy, Emptying, Wellness, Gallery) — zero 4-wall copy-paste!
+ *    in ALL 5 spaces (Showroom, Academy, Emptying, Wellness, Gallery) ??zero 4-wall copy-paste!
  * 2. Showroom: Clean empty-floor palace + 5 REAL solid 3D dark-mahogany brass-trimmed pedestals physically
  *    standing on the marble floor with every .glb product physically seated on top (zero floating from any angle!),
  *    CleanZyme floating 2nd image removed, plus background-free floating 3D remotion/three-screens frames overhead.
@@ -149,7 +163,7 @@ export class Wake3DWorld {
   private womanGroup!: THREE.Group;
   private womanMesh!: THREE.Mesh;
   private womanShadowMat!: THREE.MeshBasicMaterial;
-  private womanFrames: THREE.Texture[] = []; // 0: sip, 1-3: side stride (2 = near-idle)
+  private womanFrames: THREE.Texture[] = []; // 0: sip, 1: idle, 2-5: side walk cycle
   private womanBackFrames: THREE.Texture[] = []; // 0-1: rear-3/4 stride toward door
   private womanPos = new THREE.Vector3(-7.4, wellnessStoneY(-8.7), -8.7);
   private womanTarget: WomanWaypoint | null = null;
@@ -278,11 +292,11 @@ export class Wake3DWorld {
   }
 
   /**
-   * Builds a TRUE 360° directional photorealistic architectural enclosure:
+   * Builds a TRUE 360째 directional photorealistic architectural enclosure:
    * - Front wall: front hero photograph
-   * - Left wall: dedicated 90° left architectural photograph
-   * - Right wall: dedicated 90° right architectural photograph
-   * - Back wall: dedicated 180° rear entrance photograph
+   * - Left wall: dedicated 90째 left architectural photograph
+   * - Right wall: dedicated 90째 right architectural photograph
+   * - Back wall: dedicated 180째 rear entrance photograph
    * - Floor & Ceiling: real procedural architectural materials matching the room!
    */
   private addDirectionalRoom(group: THREE.Group, spec: DirectionalRoomSpec): THREE.Mesh {
@@ -350,12 +364,12 @@ export class Wake3DWorld {
     }
     if (this.healthWingBannerMat) {
       this.healthWingBannerMat.map?.dispose();
-      this.healthWingBannerMat.map = createWingBannerTex(`🌿 ${t.wingHealth}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)');
+      this.healthWingBannerMat.map = createWingBannerTex(`?뙼 ${t.wingHealth}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)');
       this.healthWingBannerMat.needsUpdate = true;
     }
     if (this.beautyWingBannerMat) {
       this.beautyWingBannerMat.map?.dispose();
-      this.beautyWingBannerMat.map = createWingBannerTex(`✨ ${t.wingBeauty}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)');
+      this.beautyWingBannerMat.map = createWingBannerTex(`??${t.wingBeauty}`, '#e3c58a', 'rgba(30, 20, 13, 0.92)');
       this.beautyWingBannerMat.needsUpdate = true;
     }
     for (const pp of this.pedestalPlateMats) {
@@ -425,24 +439,27 @@ export class Wake3DWorld {
     if (targetYaw !== undefined) this.fpYaw = targetYaw;
   }
 
-  /** Woman walks in from the left -> stops at center and sips WAKE Fit -> walks right and waits beside the WAKE Korea door. */
+  /** In the WAKE Korea lounge: she walks in from the left and waits beside the WAKE Korea door (she already had her WAKE Fit in the first room). */
   public playLoungeIntro() {
     if (this.currentRoom !== 'wellness') return;
     this.womanGroup.visible = true;
-    (this.womanMesh.material as THREE.MeshBasicMaterial).opacity = 1;
+    this.womanGroup.scale.setScalar(1);
+    const mat = this.womanMesh.material as THREE.MeshBasicMaterial;
+    mat.opacity = 1;
+    mat.color.set('#fff0de');
     this.womanShadowMat.opacity = 0.92;
     this.womanPos.set(-7.4, wellnessStoneY(-8.7), -8.7);
     this.womanGroup.position.copy(this.womanPos);
     this.womanFacing = 1;
     this.womanVisualScaleX = 1;
     this.womanRearIdle = false;
-    this.womanAutoDelay = 0.35;
+    this.womanAutoDelay = 0.2;
     this.womanPause = 0;
-    this.womanSpeed = 1.5;
+    this.womanSpeed = 1.9;
     this.womanFollowCam = false;
     this.womanEnterOnArrive = false;
-    this.womanTarget = { p: new THREE.Vector3(-1.2, wellnessStoneY(-8.7), -8.7), pauseAfter: 2.9, sip: true };
-    this.womanQueue = [{ p: new THREE.Vector3(0.95, wellnessStoneY(-9.35), -9.35), faceAfter: -1 }];
+    this.womanTarget = { p: new THREE.Vector3(0.95, wellnessStoneY(-9.35), -9.35), faceAfter: -1 };
+    this.womanQueue = [];
   }
 
   /** Woman walks up to the WAKE Korea door; the door opens as she reaches it. */
@@ -564,7 +581,22 @@ export class Wake3DWorld {
         this.openingEndGroup.visible = true;
         this.openingEndMats.forEach((m) => (m.opacity = 1));
         this.wellnessDoorGlow.visible = false;
-        this.womanGroup.visible = false;
+        // First oak-barrel room: the woman appears, drinks her WAKE Fit, then walks off to the right
+        this.womanGroup.visible = true;
+        this.womanGroup.scale.setScalar(OPEN_H / 2.86);
+        this.womanPos.set(OPEN_START_X, OPEN_FLOOR_Y, OPEN_Z);
+        this.womanGroup.position.copy(this.womanPos);
+        this.womanGroup.rotation.y = 0;
+        this.womanFacing = 1;
+        this.womanVisualScaleX = 1;
+        this.womanMesh.scale.set(1, 1, 1);
+        const wm = this.womanMesh.material as THREE.MeshBasicMaterial;
+        wm.map = this.womanFrames[0];
+        wm.opacity = 0;
+        wm.color.set('#fff6ec');
+        this.womanShadowMat.opacity = 0;
+        this.womanTarget = null;
+        this.womanQueue = [];
         (this.wellnessBackdrop.material as THREE.MeshBasicMaterial).opacity = 0;
       } else {
         this.openingEndGroup.visible = false;
@@ -583,14 +615,14 @@ export class Wake3DWorld {
   }
 
   // ------------------------------------------------------------------
-  // 1. SEAMLESS 360° CURVED OAK BARREL WELLNESS LOUNGE
+  // 1. SEAMLESS 360째 CURVED OAK BARREL WELLNESS LOUNGE
   //    (Continuous circular oak-barrel cylinder with zero box seams + grounded 4-direction turning woman!)
   // ------------------------------------------------------------------
   private buildWellnessRoom() {
     const g = this.roomGroups.wellness;
 
-    // Seamless 360° circular oak-barrel panorama mapped onto a smooth 96-segment curved cylinder!
-    const panoTex = this.loadSRGB('./scenes/wellness_pano360.jpg');
+    // Seamless 360째 circular oak-barrel panorama mapped onto a smooth 96-segment curved cylinder!
+    const panoTex = this.loadSRGB('./scenes/wellness_pano360.jpg?v=3');
     panoTex.wrapS = THREE.RepeatWrapping;
     panoTex.wrapT = THREE.ClampToEdgeWrapping;
     panoTex.repeat.set(-1, 1);
@@ -667,15 +699,17 @@ export class Wake3DWorld {
     this.openingEndGroup.visible = false;
     g.add(this.openingEndGroup);
 
-    // Photoreal woman sprites (all 265x668, bottom-aligned)
-    for (let i = 0; i < 4; i++) this.womanFrames.push(this.loadSRGB(`./scenes/woman_f${i}.png`));
-    for (let i = 0; i < 2; i++) this.womanBackFrames.push(this.loadSRGB(`./scenes/woman_back${i}.png`));
+    // Photoreal woman sprites v2 (shared bottom-aligned canvas)
+    this.womanFrames.push(this.loadSRGB('./scenes/woman2_sip.png'));
+    this.womanFrames.push(this.loadSRGB('./scenes/woman2_idle.png'));
+    for (let i = 0; i < 4; i++) this.womanFrames.push(this.loadSRGB(`./scenes/woman2_walk${i}.png`));
+    for (let i = 0; i < 2; i++) this.womanBackFrames.push(this.loadSRGB(`./scenes/woman2_back${i}.png`));
 
     this.womanGroup = new THREE.Group();
     const wHeight = 2.86;
-    const wWidth = wHeight * (265 / 668);
+    const wWidth = wHeight * WOMAN_ASPECT;
     const wGeo = new THREE.PlaneGeometry(wWidth, wHeight);
-    wGeo.translate(0, wHeight / 2 - 0.045, 0); // remove the 1.5% transparent margin under the sneakers
+    wGeo.translate(0, wHeight / 2 - 0.028, 0); // canvas keeps a 6px (~1%) margin under the soles
     this.womanMesh = new THREE.Mesh(
       wGeo,
       new THREE.MeshBasicMaterial({
@@ -792,7 +826,7 @@ export class Wake3DWorld {
   }
 
   // ------------------------------------------------------------------
-  // 2. PHOTOREALISTIC 360° BRAND GALLERY (gallery.jpg + real left/right/back views!)
+  // 2. PHOTOREALISTIC 360째 BRAND GALLERY (gallery.jpg + real left/right/back views!)
   // ------------------------------------------------------------------
   private buildGalleryRoom() {
     const g = this.roomGroups.gallery;
@@ -850,7 +884,7 @@ export class Wake3DWorld {
     this.addRearExitPortal(g, 'gallery', 'wellness', 0, 1.5, STAGE_Z + ROOM_DEPTH - 0.18, UI_TEXT[this.lang].exitToWellness);
   }
 
-  /** Adds a subtle glowing rear entrance/exit portal on the back wall (180° behind visitor) to walk back out! */
+  /** Adds a subtle glowing rear entrance/exit portal on the back wall (180째 behind visitor) to walk back out! */
   private addRearExitPortal(
     group: THREE.Group,
     room: RoomId,
@@ -944,7 +978,7 @@ export class Wake3DWorld {
       fg.position.set(along, SCREEN_OFF[i % SCREEN_OFF.length], SCREEN_DEPTH[i % SCREEN_DEPTH.length]);
       fg.rotation.y = 0.1 - along * 0.028;
 
-      // Slim picture frame only — ZERO background box behind floating frames!
+      // Slim picture frame only ??ZERO background box behind floating frames!
       const frameMat = new THREE.MeshBasicMaterial({
         color: '#e3c58a',
         transparent: true,
@@ -971,14 +1005,14 @@ export class Wake3DWorld {
         room: 'showroom',
         kind: 'screen',
         id: item.id,
-        label: item.price ? `${item.title} · ${item.price}` : item.title,
+        label: item.price ? `${item.title} 쨌 ${item.price}` : item.title,
         screenItem: item,
       });
     });
   }
 
   // ------------------------------------------------------------------
-  // 4. PHOTOREALISTIC 360° BUSINESS ACADEMY AUDITORIUM
+  // 4. PHOTOREALISTIC 360째 BUSINESS ACADEMY AUDITORIUM
   //    (academy.jpg + dedicated real left / right / rear views!)
   // ------------------------------------------------------------------
   private buildAcademyRoom() {
@@ -1072,13 +1106,13 @@ export class Wake3DWorld {
   }
 
   // ------------------------------------------------------------------
-  // 5. SEAMLESS 360° CURVED PANORAMA EMPTYING PROGRAM FOREST RETREAT & DRY SAUNA
-  //    (Continuous 360° curved cylinder with zero corner breaks + rising sauna steam + rear exit trail!)
+  // 5. SEAMLESS 360째 CURVED PANORAMA EMPTYING PROGRAM FOREST RETREAT & DRY SAUNA
+  //    (Continuous 360째 curved cylinder with zero corner breaks + rising sauna steam + rear exit trail!)
   // ------------------------------------------------------------------
   private buildEmptyingRoom() {
     const g = this.roomGroups.emptying;
 
-    // Seamless 360° multi-band blended panorama mapped onto a smooth 96-segment curved cylinder!
+    // Seamless 360째 multi-band blended panorama mapped onto a smooth 96-segment curved cylinder!
     const panoTex = this.loadSRGB('./scenes/emptying_pano360.jpg');
     panoTex.wrapS = THREE.RepeatWrapping;
     panoTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -1112,7 +1146,7 @@ export class Wake3DWorld {
     groundCap.position.set(0, EYE_Y - panoH / 2 + 0.05, 0);
     g.add(groundCap);
 
-    // Subtle rising 3D warm dry-sauna steam aligned over the cedar sauna chimney at 0° front
+    // Subtle rising 3D warm dry-sauna steam aligned over the cedar sauna chimney at 0째 front
     const sPos = new Float32Array(55 * 3);
     for (let i = 0; i < 55; i++) {
       sPos[i * 3] = 1.65 + (Math.random() - 0.5) * 1.8;
@@ -1134,7 +1168,7 @@ export class Wake3DWorld {
     );
     g.add(this.saunaSteam);
 
-    // Rear curving boardwalk trail at 180° (+Z) -> click or walk back out to return to Brand Gallery!
+    // Rear curving boardwalk trail at 180째 (+Z) -> click or walk back out to return to Brand Gallery!
     this.addRearExitPortal(g, 'emptying', 'gallery', 0, 1.0, 15.6, UI_TEXT[this.lang].exitToGallery);
   }
 
@@ -1176,7 +1210,7 @@ export class Wake3DWorld {
     const safeW = Math.max(1, w);
     const safeH = Math.max(1, h);
     const aspect = safeW / safeH;
-    // Keep exact 46° FOV on PC landscape; widen gracefully up to 58° on mobile portrait (stays 100% full-bleed inside 360° cylinders!)
+    // Keep exact 46째 FOV on PC landscape; widen gracefully up to 58째 on mobile portrait (stays 100% full-bleed inside 360째 cylinders!)
     this.camera.fov = aspect >= 1.25 ? 46 : THREE.MathUtils.clamp(46 + (1.25 - aspect) * 16, 46, 58);
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
@@ -1185,7 +1219,7 @@ export class Wake3DWorld {
   }
 
   // ------------------------------------------------------------------
-  // EVENTS: DRAG 360° LOOK · TAP/CLICK INTERACT · PINCH-WALK (MOBILE) · SCROLL / WASD (PC)
+  // EVENTS: DRAG 360째 LOOK 쨌 TAP/CLICK INTERACT 쨌 PINCH-WALK (MOBILE) 쨌 SCROLL / WASD (PC)
   // ------------------------------------------------------------------
   private bindEvents() {
     const dom = this.renderer.domElement;
@@ -1265,7 +1299,7 @@ export class Wake3DWorld {
         const tapTol = e.pointerType === 'touch' ? 12 : 5;
         if (Math.hypot(dx, dy) > tapTol) this.dragState.moved = true;
         if (this.dragState.spinProduct) {
-          // Rotate levitated 3D product freely 360° in ALL directions (top, bottom, left, right, sides!)
+          // Rotate levitated 3D product freely 360째 in ALL directions (top, bottom, left, right, sides!)
           const k = e.pointerType === 'touch' ? 0.016 : 0.0115;
           this.liftRotY = this.dragState.liftRotY + dx * k;
           this.liftRotX = this.dragState.liftRotX + dy * k;
@@ -1323,7 +1357,7 @@ export class Wake3DWorld {
           this.cb.onSelectRoom(this.hovered.id as RoomId);
         } else if (this.hovered.kind === 'product') {
           // Two-stage table product interaction:
-          // 1st click/tap: levitate product upward above its wine-red table so user can spin top/bottom/sides 360°!
+          // 1st click/tap: levitate product upward above its wine-red table so user can spin top/bottom/sides 360째!
           // 2nd click/tap on the lifted product: open full description & purchase sheet!
           if (this.liftedProductId === this.hovered.id) {
             this.cb.onSelectProduct(this.hovered.id);
@@ -1490,11 +1524,11 @@ export class Wake3DWorld {
     if (!this.womanGroup.visible) return;
     const wMat = this.womanMesh.material as THREE.MeshBasicMaterial;
     let strideScaleY = 1.0;
-    const idleFrame = () => (this.womanRearIdle ? this.womanBackFrames[0] : this.womanFrames[2]);
+    const idleFrame = () => (this.womanRearIdle ? this.womanBackFrames[0] : this.womanFrames[1]);
 
     if (this.womanAutoDelay > 0) {
       this.womanAutoDelay = Math.max(0, this.womanAutoDelay - dt);
-      wMat.map = this.womanFrames[2];
+      wMat.map = this.womanFrames[1];
     } else if (this.womanPause > 0) {
       this.womanPause = Math.max(0, this.womanPause - dt);
       wMat.map = this.womanPauseSip ? this.womanFrames[0] : idleFrame();
@@ -1540,8 +1574,8 @@ export class Wake3DWorld {
           this.womanFacing = dx < -0.12 ? -1 : 1;
           this.womanRearIdle = true;
         } else {
-          const cycle = [1, 2, 3, 2];
-          wMat.map = this.womanFrames[cycle[Math.floor(this.womanWalkClock * 5.2) % cycle.length]];
+          const cycle = [2, 3, 4, 5];
+          wMat.map = this.womanFrames[cycle[Math.floor(this.womanWalkClock * 5.4) % cycle.length]];
           if (Math.abs(dx) > 0.06) this.womanFacing = dx >= 0 ? 1 : -1;
           this.womanRearIdle = false;
         }
@@ -1584,18 +1618,43 @@ export class Wake3DWorld {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
 
-    // 1. Opening Dissolve: smooth camera glide from opening_end.png directly into the sunlit 360° Oak-Barrel Wellness Lounge!
+    // 1. First oak-barrel room: woman appears -> sips WAKE Fit -> walks right -> dissolve into the WAKE Korea lounge
     if (this.choreoActive && this.currentRoom === 'wellness') {
       this.choreoTime += dt;
+      const ct = this.choreoTime;
       const wellMat = this.wellnessBackdrop.material as THREE.MeshBasicMaterial;
-      if (this.choreoTime < 1.5) {
-        const u = Math.min(1, this.choreoTime / 1.5);
-        const f = u * u * (3 - 2 * u);
-        this.openingEndMats.forEach((m) => (m.opacity = 1 - f));
-        wellMat.opacity = f;
-        this.fpYaw = 0;
-        this.fpPos.set(0, 0, THREE.MathUtils.lerp(0.65, 0, f));
+      const wMat = this.womanMesh.material as THREE.MeshBasicMaterial;
+      const smooth = (x: number) => x * x * (3 - 2 * x);
+      let strideY = 1;
+
+      if (ct < CH_SIP_END) {
+        wMat.map = this.womanFrames[0];
+        wMat.opacity = smooth(Math.min(1, ct / CH_FADE_IN));
+        strideY = 1 + Math.sin(ct * 2.4) * 0.005;
+        this.womanPos.x = OPEN_START_X;
+      } else if (ct < CH_IDLE_END) {
+        wMat.map = this.womanFrames[1];
+        wMat.opacity = 1;
       } else {
+        const u = Math.min(1, (ct - CH_IDLE_END) / (CH_WALK_END - CH_IDLE_END));
+        this.womanPos.x = THREE.MathUtils.lerp(OPEN_START_X, OPEN_END_X, u);
+        this.womanWalkClock += dt;
+        wMat.map = this.womanFrames[2 + (Math.floor(this.womanWalkClock * 5.4) % 4)];
+        strideY = 1 + Math.abs(Math.sin(this.womanWalkClock * 8.0)) * 0.012;
+      }
+      this.womanGroup.position.set(this.womanPos.x, OPEN_FLOOR_Y, OPEN_Z);
+      this.womanMesh.scale.set(1, strideY, 1);
+      this.womanGroup.rotation.y = 0;
+
+      // Cross-dissolve into the WAKE Korea lounge while she walks out to the right
+      const f = smooth(THREE.MathUtils.clamp((ct - CH_DISSOLVE_START) / (CH_WALK_END - CH_DISSOLVE_START), 0, 1));
+      this.openingEndMats.forEach((m) => (m.opacity = 1 - f));
+      wellMat.opacity = f;
+      if (f > 0) wMat.opacity = 1 - f;
+      this.womanShadowMat.opacity = 0.75 * wMat.opacity;
+      this.fpYaw = 0;
+      this.fpPos.set(0, 0, 0);
+      if (ct >= CH_WALK_END) {
         this.skipChoreographyToDoorView();
       }
     } else if (this.currentRoom === 'wellness' && !this.doorEntering) {
@@ -1700,7 +1759,7 @@ export class Wake3DWorld {
     const bob = isMoving ? Math.sin(t * 9.5) * 0.018 : Math.sin(t * 1.3) * 0.004;
     this.applyCamera(bob);
 
-    // 5. Showroom table products (seated OR levitated for 360° top/bottom/side inspection!) + 0.5x slower 1.5x larger floating air frames!
+    // 5. Showroom table products (seated OR levitated for 360째 top/bottom/side inspection!) + 0.5x slower 1.5x larger floating air frames!
     if (this.currentRoom === 'showroom') {
       const kLift = 1 - Math.exp(-9 * dt);
       for (const sp of this.pedestalSpinners) {
@@ -1712,7 +1771,7 @@ export class Wake3DWorld {
         sp.pivot.scale.setScalar(curSc);
 
         if (isLifted) {
-          // User-controlled full 360° X & Y rotation (inspect top, bottom, left, right, all sides!)
+          // User-controlled full 360째 X & Y rotation (inspect top, bottom, left, right, all sides!)
           sp.pivot.rotation.y += (this.liftRotY - sp.pivot.rotation.y) * kLift;
           sp.pivot.rotation.x += (this.liftRotX - sp.pivot.rotation.x) * kLift;
           (sp.glowRing.material as THREE.MeshBasicMaterial).opacity = 0.95;
